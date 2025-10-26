@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Banco de Ejercicios — Tu Nombre / Tu Gim</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --accent:#1fb6ff; --muted:#94a3b8; --glass: rgba(255,255,255,0.03);
+    --radius:12px; --gap:14px; font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#071028 0%, #071b2a 100%);color:#e6eef6;padding:28px;}
+  header{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+  h1{font-size:20px;margin:0}
+  p.lead{margin:0;color:var(--muted);font-size:14px}
+  .controls{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+  .search{
+    background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:10px 12px;border-radius:999px;display:flex;align-items:center;gap:8px;
+    min-width:220px;color:var(--muted)
+  }
+  .search input{background:transparent;border:0;outline:0;color:inherit;width:200px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:999px;cursor:pointer;color:var(--muted);font-size:13px}
+  .chip.active{background:var(--accent);color:#05202a;border-color:transparent}
+  main{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:18px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:var(--radius);padding:12px;border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:8px}
+  .imgbox{height:140px;border-radius:10px;background:linear-gradient(135deg,#072233,#032a36);display:flex;align-items:center;justify-content:center;color:#bfefff;font-weight:700;font-size:28px}
+  .meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+  .title{font-weight:600;font-size:16px}
+  .btn{background:var(--accent);color:#042026;padding:8px 10px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+  .small{font-size:13px;color:var(--muted)}
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(3,6,10,0.6);display:none;align-items:center;justify-content:center;padding:18px;z-index:60}
+  .modal{max-width:900px;width:100%;background:#071226;border-radius:14px;padding:18px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 8px 30px rgba(2,6,12,0.6)}
+  .modal h2{margin:0 0 6px 0}
+  .grid2{display:grid;grid-template-columns:1fr 320px;gap:14px}
+  .step{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;font-size:14px}
+  .close{background:transparent;border:0;color:var(--muted);cursor:pointer}
+  footer{margin-top:20px;color:var(--muted);font-size:13px}
+  @media(max-width:820px){ .grid2{grid-template-columns:1fr} .imgbox{height:120px} }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Banco de Ejercicios — Tu Gim / Tu Nombre</h1>
+    <p class="lead">Busca por nombre, filtra por músculo o máquina y clic en un ejercicio para ver pasos y variaciones.</p>
+  </div>
+  <div style="flex:1"></div>
+  <div class="controls">
+    <div class="search" title="Buscar">
+      🔎 <input id="searchInput" placeholder="Buscar: p. ej. 'sentadilla' o 'bíceps'">
+    </div>
+    <div id="muscles" class="filters" aria-label="Filtros por músculo"></div>
+    <div id="equipment" class="filters" aria-label="Filtros por equipo"></div>
+  </div>
+</header>
+
+<main id="cards"></main>
+
+<!-- modal -->
+<div id="modalBack" class="modal-back" role="dialog" aria-modal="true">
+  <div class="modal" role="document" aria-labelledby="exTitle">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div>
+        <h2 id="exTitle">Título</h2>
+        <div id="exSubtitle" class="small">Músculos · Equipo</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="openVideo" class="btn" style="background:#0ea5a4">Ver video</button>
+        <button id="closeModal" class="close">Cerrar ✕</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <h3 style="margin:6px 0 6px 0">Descripción</h3>
+        <p id="exDesc" class="small" style="margin-top:0"></p>
+
+        <h3 style="margin:10px 0 6px 0">Pasos</h3>
+        <div id="exSteps" style="display:flex;flex-direction:column;gap:8px"></div>
+
+        <h3 style="margin:10px 0 6px 0">Variaciones / Consejos</h3>
+        <div id="exTips" class="small"></div>
+      </div>
+
+      <aside style="display:flex;flex-direction:column;gap:10px">
+        <div id="exImage" class="imgbox">IMG</div>
+        <div style="background:rgba(255,255,255,0.02);padding:10px;border-radius:10px">
+          <div class="small">Series recomendadas</div>
+          <div id="exSets" style="font-weight:700;margin-top:6px">3x10</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.02);padding:10px;border-radius:10px">
+          <div class="small">Nivel</div>
+          <div id="exLevel" style="font-weight:700;margin-top:6px">Intermedio</div>
+        </div>
+      </aside>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <div>Instrucciones rápidas: para editar ejercicios, busca la variable <code>exercises</code> en el código y agregá/ modificá objetos. Luego subí el archivo al hosting.</div>
+</footer>
+
+<script>
+/* =========================
+   Datos (editar aquí)
+   ========================= */
+const exercises = [
+  {
+    id: 'squat_bar',
+    name: 'Sentadilla con barra',
+    muscles: ['Cuádriceps','Glúteos','Isquiotibiales','Core'],
+    equipment: ['Barra','Jaula/Squat Rack'],
+    short: 'Clásica sentadilla libre con barra olímpica.',
+    description: 'Mantén el torso neutro, pies a la anchura de caderas, bajar a al menos paralelo manteniendo las rodillas alineadas.',
+    steps: [
+      'Coloca la barra sobre trapecio alto (o baja según tu técnica).',
+      'Separa pies a anchura de cadera - 10° de rotación externa.',
+      'Inspira, baja flexionando rodillas y cadera simultáneamente.',
+      'Empuja con talones para volver a la posición de pie exhalando.'
+    ],
+    tips: 'Si tienes dolor de rodilla, reduce la profundidad o usa caja para controlar rango. Mantén core activo.',
+    sets: '3 × 6–8',
+    level: 'Intermedio',
+    imageText: 'Bar Squat',
+    video: '' // opcional: URL si querés abrir video
+  },
+  {
+    id: 'lat_pull',
+    name: 'Polea al pecho (jalón dorsal)',
+    muscles: ['Dorsal','Bíceps','Deltoides posterior'],
+    equipment: ['Polea'],
+    short: 'Jalón para dorsal con agarre ancho.',
+    description: 'Tira la barra hacia el pecho manteniendo el torso ligeramente inclinado hacia atrás y escapulas activas.',
+    steps: [
+      'Agarra la barra con manos en pronación y más anchas que los hombros.',
+      'Inclina el tronco levemente hacia atrás, escápulas activas.',
+      'Tira hacia el pecho llevando los codos hacia abajo y atrás.',
+      'Controla la subida lenta.'
+    ],
+    tips: 'Evitar tirar con impulso; priorizar la retracción escapular.',
+    sets: '3 × 8–12',
+    level: 'Principiante',
+    imageText: 'Lat Pulldown',
+    video: ''
+  },
+  {
+    id: 'db_bench',
+    name: 'Press de pecho con mancuernas',
+    muscles: ['Pectoral mayor','Tríceps','Deltoides anterior'],
+    equipment: ['Banco','Mancuernas'],
+    short: 'Press en banco plano con mancuernas.',
+    description: 'Mejora el control del rango y equilibrio comparado con barra.',
+    steps: [
+      'Acuéstate en banco plano con mancuerna en cada mano a la altura del pecho.',
+      'Empuja las mancuernas hacia arriba hasta bloqueo de codos.',
+      'Baja controlando hasta la línea del pecho.'
+    ],
+    tips: 'No hiperextender el hombro; mantener escapulas apoyadas en banco.',
+    sets: '3 × 8–10',
+    level: 'Intermedio',
+    imageText: 'DB Press',
+    video: ''
+  }
+];
+
+/* =========================
+   Código de interfaz
+   ========================= */
+
+const cardsEl = document.getElementById('cards');
+const searchInput = document.getElementById('searchInput');
+const musclesEl = document.getElementById('muscles');
+const equipmentEl = document.getElementById('equipment');
+const modalBack = document.getElementById('modalBack');
+const exTitle = document.getElementById('exTitle');
+const exSubtitle = document.getElementById('exSubtitle');
+const exDesc = document.getElementById('exDesc');
+const exSteps = document.getElementById('exSteps');
+const exTips = document.getElementById('exTips');
+const exImage = document.getElementById('exImage');
+const exSets = document.getElementById('exSets');
+const exLevel = document.getElementById('exLevel');
+const openVideo = document.getElementById('openVideo');
+const closeModal = document.getElementById('closeModal');
+
+let activeMuscle = null;
+let activeEquip = null;
+
+/* util: unique list from array of arrays */
+function uniqueList(arr){
+  return Array.from(new Set(arr.flat())).sort();
+}
+
+/* render filter chips */
+function renderFilters(){
+  const muscles = uniqueList(exercises.map(e=>e.muscles));
+  const equipment = uniqueList(exercises.map(e=>e.equipment));
+  musclesEl.innerHTML = '';
+  equipmentEl.innerHTML = '';
+
+  muscles.forEach(m=>{
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = m;
+    b.onclick = ()=>{ activeMuscle = activeMuscle===m?null:m; updateFilterUI(); renderCards(); };
+    musclesEl.appendChild(b);
+  });
+  equipment.forEach(eq=>{
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = eq;
+    b.onclick = ()=>{ activeEquip = activeEquip===eq?null:eq; updateFilterUI(); renderCards(); };
+    equipmentEl.appendChild(b);
+  });
+}
+
+function updateFilterUI(){
+  document.querySelectorAll('#muscles .chip').forEach(ch=> ch.classList.toggle('active', ch.textContent===activeMuscle));
+  document.querySelectorAll('#equipment .chip').forEach(ch=> ch.classList.toggle('active', ch.textContent===activeEquip));
+}
+
+/* render exercise cards */
+function renderCards(){
+  const q = searchInput.value.trim().toLowerCase();
+  cardsEl.innerHTML = '';
+  const filtered = exercises.filter(e=>{
+    if(activeMuscle && !e.muscles.includes(activeMuscle)) return false;
+    if(activeEquip && !e.equipment.includes(activeEquip)) return false;
+    if(!q) return true;
+    const joined = [e.name, e.short, e.description, e.muscles.join(' '), e.equipment.join(' ')].join(' ').toLowerCase();
+    return joined.includes(q);
+  });
+
+  if(filtered.length===0){
+    cardsEl.innerHTML = '<div style="grid-column:1/-1;padding:20px;color:var(--muted)">No se encontraron ejercicios. Proba quitar filtros o cambiar la búsqueda.</div>';
+    return;
+  }
+
+  filtered.forEach(e=>{
+    const card = document.createElement('article');
+    card.className='card';
+    card.innerHTML = `
+      <div class="imgbox" aria-hidden="true">${e.imageText || e.name}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="title">${e.name}</div>
+          <div class="small">${e.muscles.join(' · ')}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <div class="small">${e.sets}</div>
+          <button class="btn" data-id="${e.id}">Ver</button>
+        </div>
+      </div>
+    `;
+    cardsEl.appendChild(card);
+  });
+
+  document.querySelectorAll('.btn[data-id]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openExercise(btn.dataset.id) );
+  });
+}
+
+/* open modal */
+function openExercise(id){
+  const ex = exercises.find(x=>x.id===id);
+  if(!ex) return;
+  exTitle.textContent = ex.name;
+  exSubtitle.textContent = ex.muscles.join(' · ') + ' · ' + ex.equipment.join(' · ');
+  exDesc.textContent = ex.description;
+  exSteps.innerHTML = '';
+  ex.steps.forEach((s,i)=>{
+    const d = document.createElement('div');
+    d.className='step';
+    d.innerHTML = `<strong>Paso ${i+1}:</strong> ${s}`;
+    exSteps.appendChild(d);
+  });
+  exTips.textContent = ex.tips || '—';
+  exImage.textContent = ex.imageText || ex.name;
+  exSets.textContent = ex.sets || '—';
+  exLevel.textContent = ex.level || '—';
+  openVideo.style.display = ex.video ? 'inline-block' : 'none';
+  openVideo.onclick = ()=> { if(ex.video) window.open(ex.video,'_blank'); };
+  modalBack.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+/* close modal */
+function closeModalFn(){
+  modalBack.style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+/* eventos */
+searchInput.addEventListener('input', ()=> renderCards());
+closeModal.addEventListener('click', closeModalFn);
+modalBack.addEventListener('click', (ev)=> { if(ev.target===modalBack) closeModalFn(); });
+
+/* init */
+renderFilters();
+renderCards();
+
+</script>
+</body>
+</html>
